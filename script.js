@@ -7,34 +7,204 @@ const userDisplay = document.getElementById('user-display');
 const KEY_USERS = 'qna_users';
 const KEY_QUESTIONS = 'qna_questions';
 const KEY_CURRENT_USER = 'qna_current_user';
+const KEY_KEYWORDS = 'qna_keywords';
 
 // State
 let currentUser = null;
 let questions = [];
+let keywords = []; // Dynamic keyword list
 let currentFilter = '전체보기';
 
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
     loadUser();
     loadQuestions();
-    setupKeywordFilters();
+    loadKeywords();
 });
 
-function setupKeywordFilters() {
-    const keywords = document.querySelectorAll('.keyword-item');
-    keywords.forEach(el => {
-        el.addEventListener('click', () => {
-            // Remove active class from all
-            keywords.forEach(k => k.classList.remove('active'));
-            // Add active to clicked
-            el.classList.add('active');
+// --- Keyword Management Logic ---
+function loadKeywords() {
+    const stored = localStorage.getItem(KEY_KEYWORDS);
+    const defaults = ['국어', '수학', '사회', '과학'];
 
-            // Update filter
-            currentFilter = el.textContent.replace('#', '');
-            renderQuestions();
-        });
+    if (stored) {
+        keywords = JSON.parse(stored);
+    } else {
+        keywords = defaults;
+        saveKeywords();
+    }
+    renderKeywordSidebar();
+    updateQuestionSelect();
+}
+
+function saveKeywords() {
+    localStorage.setItem(KEY_KEYWORDS, JSON.stringify(keywords));
+    renderKeywordSidebar();
+    updateQuestionSelect();
+}
+
+function renderKeywordSidebar() {
+    const sidebarList = document.getElementById('keyword-list');
+    const mobileList = document.getElementById('mobile-keyword-list');
+    if (!sidebarList) return;
+
+    sidebarList.innerHTML = '';
+    if (mobileList) mobileList.innerHTML = '';
+
+    // helper to create mobile items
+    const createMobileItem = (kw) => {
+        const isActive = currentFilter === kw;
+        const el = document.createElement('span');
+        el.className = `inline-block px-3 py-1 rounded-full text-sm mr-2 cursor-pointer transition ${isActive ? 'bg-mint-500 text-white' : 'bg-white border border-gray-200 text-gray-600'}`;
+        el.textContent = `#${kw}`;
+        el.onclick = () => filterByKeyword(kw);
+        return el;
+    };
+
+    // Add "전체보기" Special Case
+    const totalEl = document.createElement('li');
+    totalEl.className = `group flex items-center justify-between p-2 px-3 rounded-lg cursor-pointer transition ${currentFilter === '전체보기' ? 'bg-mint-500 text-white font-bold' : 'hover:bg-gray-50 text-gray-600'}`;
+    totalEl.innerHTML = `<span class="flex-grow">#전체보기</span>`;
+    totalEl.onclick = () => filterByKeyword('전체보기');
+    sidebarList.appendChild(totalEl);
+    if (mobileList) mobileList.appendChild(createMobileItem('전체보기'));
+
+    keywords.forEach((kw, index) => {
+        const isActive = currentFilter === kw;
+        const li = document.createElement('li');
+        li.className = `group flex items-center justify-between p-2 px-3 rounded-lg cursor-pointer transition ${isActive ? 'bg-mint-100 text-mint-700 font-bold border-l-4 border-mint-500' : 'hover:bg-gray-50 text-gray-600'}`;
+        li.setAttribute('draggable', 'true');
+        li.dataset.index = index;
+
+        li.innerHTML = `
+            <div class="flex items-center gap-2 flex-grow overflow-hidden">
+                <span class="text-gray-300 opacity-0 group-hover:opacity-100 transition cursor-grab">⋮⋮</span>
+                <span class="text-sm truncate" onclick="event.stopPropagation(); filterByKeyword('${kw}')">#${kw}</span>
+            </div>
+            <div class="hidden group-hover:flex items-center gap-1 opacity-60 hover:opacity-100 transition" onclick="event.stopPropagation()">
+                <button onclick="editKeyword(${index})" class="p-0.5 hover:bg-blue-100 text-blue-500 rounded text-xs px-1" title="수정">✎</button>
+                <button onclick="removeKeyword(${index})" class="p-0.5 hover:bg-red-100 text-red-500 rounded text-xs px-1" title="삭제">✕</button>
+            </div>
+        `;
+
+        // Drag and Drop Events
+        li.addEventListener('dragstart', handleDragStart);
+        li.addEventListener('dragover', handleDragOver);
+        li.addEventListener('dragleave', handleDragLeave);
+        li.addEventListener('drop', handleDrop);
+        li.addEventListener('dragend', handleDragEnd);
+
+        li.onclick = () => filterByKeyword(kw);
+        sidebarList.appendChild(li);
+
+        if (mobileList) mobileList.appendChild(createMobileItem(kw));
     });
 }
+
+let dragSrcIndex = null;
+
+function handleDragStart(e) {
+    dragSrcIndex = this.dataset.index;
+    this.classList.add('opacity-50', 'scale-95');
+    e.dataTransfer.effectAllowed = 'move';
+}
+
+function handleDragOver(e) {
+    if (e.preventDefault) e.preventDefault();
+    this.classList.add('bg-mint-50', 'border-t-2', 'border-mint-500');
+    return false;
+}
+
+function handleDragLeave() {
+    this.classList.remove('bg-mint-50', 'border-t-2', 'border-mint-500');
+}
+
+function handleDrop(e) {
+    if (e.stopPropagation) e.stopPropagation();
+
+    const targetIndex = this.dataset.index;
+    if (dragSrcIndex !== targetIndex) {
+        // Reorder keywords array
+        const draggedItem = keywords.splice(dragSrcIndex, 1)[0];
+        keywords.splice(targetIndex, 0, draggedItem);
+        saveKeywords();
+    }
+    return false;
+}
+
+function handleDragEnd() {
+    this.classList.remove('opacity-50', 'scale-95');
+    renderKeywordSidebar(); // Refresh to clean up styles
+}
+
+function addNewKeyword() {
+    const val = prompt('새로운 주제(과목) 이름을 입력하세요:');
+    if (!val) return;
+    const trimmed = val.trim();
+    if (!trimmed) return;
+    if (keywords.includes(trimmed)) return alert('이미 존재하는 주제입니다!');
+
+    keywords.push(trimmed);
+    saveKeywords();
+}
+
+function filterByKeyword(kw) {
+    currentFilter = kw;
+    renderKeywordSidebar();
+    renderQuestions();
+}
+
+function updateQuestionSelect() {
+    const select = document.querySelector('#question-form select');
+    if (!select) return;
+    const currentValue = select.value;
+    select.innerHTML = '';
+
+    keywords.forEach(kw => {
+        const opt = document.createElement('option');
+        opt.value = kw;
+        opt.textContent = kw;
+        select.appendChild(opt);
+    });
+
+    const otherOpt = document.createElement('option');
+    otherOpt.value = '기타';
+    otherOpt.textContent = '기타';
+    select.appendChild(otherOpt);
+
+    if (keywords.includes(currentValue) || currentValue === '기타') {
+        select.value = currentValue;
+    }
+}
+
+
+function removeKeyword(index) {
+    if (!confirm(`'${keywords[index]}' 주제를 삭제하시겠습니까?\n이 주제로 작성된 질문은 '전체보기'에서만 확인할 수 있게 됩니다.`)) return;
+    keywords.splice(index, 1);
+    saveKeywords();
+}
+
+function editKeyword(index) {
+    const newVal = prompt('수정할 주제 이름을 입력하세요:', keywords[index]);
+    if (newVal === null) return;
+    const trimmed = newVal.trim();
+    if (!trimmed) return;
+    if (keywords.includes(trimmed) && trimmed !== keywords[index]) return alert('이미 존재하는 주제입니다!');
+
+    const oldVal = keywords[index];
+    keywords[index] = trimmed;
+
+    questions.forEach(q => {
+        if (q.subject === oldVal) q.subject = trimmed;
+    });
+
+    if (currentFilter === oldVal) currentFilter = trimmed;
+
+    saveQuestions();
+    saveKeywords();
+}
+
+
 
 // --- User Management ---
 // --- User Management ---

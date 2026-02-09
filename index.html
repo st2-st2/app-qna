@@ -48,22 +48,25 @@
     <main class="flex-grow container mx-auto p-4 grid grid-cols-1 md:grid-cols-12 gap-6">
 
         <!-- 1. Keyword Zone (Left) -->
-        <aside class="md:col-span-2 hidden md:block space-y-4">
+        <aside class="md:col-span-3 hidden md:block space-y-4">
             <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
-                <h2 class="text-lg mb-3 text-gray-700">🏷️ 키워드</h2>
-                <ul id="keyword-list" class="space-y-2">
+                <div class="flex justify-between items-center mb-4 pb-2 border-b border-gray-50">
+                    <h2 class="text-lg font-bold text-gray-700 flex items-center gap-2">🏷️ 주제 관리</h2>
+                    <button onclick="addNewKeyword()"
+                        class="text-mint-500 hover:bg-mint-50 p-1 px-2 rounded-lg text-sm transition font-bold"
+                        title="새 주제 추가">
+                        + 추가
+                    </button>
+                </div>
+                <!-- Keyword List (Now with inline actions) -->
+                <ul id="keyword-list" class="space-y-1">
                     <!-- Javascript will populate this -->
-                    <li class="keyword-item active">#전체보기</li>
-                    <li class="keyword-item">#국어</li>
-                    <li class="keyword-item">#수학</li>
-                    <li class="keyword-item">#사회</li>
-                    <li class="keyword-item">#과학</li>
                 </ul>
             </div>
         </aside>
 
         <!-- 2. Question Board Zone (Center) -->
-        <section class="md:col-span-7 space-y-4">
+        <section class="md:col-span-6 space-y-4">
             <!-- Write Input Area -->
             <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 cursor-pointer hover:bg-gray-50 transition"
                 onclick="openQuestionModal()">
@@ -75,12 +78,8 @@
             </div>
 
             <!-- Filter (Mobile Only) -->
-            <div class="md:hidden overflow-x-auto whitespace-nowrap pb-2">
-                <span class="inline-block px-3 py-1 bg-mint-500 text-white rounded-full text-sm mr-2">#전체보기</span>
-                <span
-                    class="inline-block px-3 py-1 bg-white border border-gray-200 rounded-full text-sm mr-2">#국어</span>
-                <span
-                    class="inline-block px-3 py-1 bg-white border border-gray-200 rounded-full text-sm mr-2">#수학</span>
+            <div id="mobile-keyword-list" class="md:hidden overflow-x-auto whitespace-nowrap pb-2">
+                <!-- Javascript will populate this -->
             </div>
 
             <!-- Question Feed -->
