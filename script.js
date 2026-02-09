@@ -8,6 +8,7 @@ const KEY_USERS = 'qna_users';
 const KEY_QUESTIONS = 'qna_questions';
 const KEY_CURRENT_USER = 'qna_current_user';
 const KEY_KEYWORDS = 'qna_keywords';
+const KEY_NOTICES = 'qna_notices';
 
 // Animal Personas List
 const ANIMAL_PERSONAS = [
@@ -23,6 +24,7 @@ const ANIMAL_PERSONAS = [
 let currentUser = null;
 let questions = [];
 let keywords = []; // Dynamic keyword list
+let notices = []; // Dynamic notice list
 let currentFilter = '전체보기';
 
 // Initialize
@@ -30,6 +32,7 @@ document.addEventListener('DOMContentLoaded', () => {
     loadUser();
     loadQuestions();
     loadKeywords();
+    loadNotices();
 });
 
 // --- Keyword Management Logic ---
@@ -213,6 +216,84 @@ function filterByKeyword(kw) {
     renderQuestions();
 }
 
+// --- Notice Management Logic ---
+function loadNotices() {
+    const stored = localStorage.getItem(KEY_NOTICES);
+    const defaults = [{ id: Date.now(), content: '지식 톡톡에 오신 것을 환영합니다! 😊', date: new Date().toISOString() }];
+
+    if (stored) {
+        notices = JSON.parse(stored);
+    } else {
+        notices = defaults;
+        saveNotices();
+    }
+    renderNotices();
+}
+
+function saveNotices() {
+    // Sort by date ascending (오름차순)
+    notices.sort((a, b) => new Date(a.date) - new Date(b.date));
+    localStorage.setItem(KEY_NOTICES, JSON.stringify(notices));
+    renderNotices();
+}
+
+function renderNotices() {
+    const list = document.getElementById('notice-list');
+    if (!list) return;
+    list.innerHTML = '';
+
+    notices.forEach((notice, index) => {
+        const div = document.createElement('div');
+        div.className = 'group bg-warm-yellow p-3 px-4 rounded-xl shadow-sm border border-orange-100 relative overflow-hidden transition hover:shadow-md';
+        const isTeacher = currentUser && currentUser.role === 'teacher';
+        div.innerHTML = `
+            <div class="absolute -right-4 -top-4 w-12 h-12 bg-orange-200 rounded-full opacity-30"></div>
+            <p class="text-sm text-orange-900 relative z-10 leading-relaxed">${escapeHtml(notice.content)}</p>
+            <div class="mt-2 flex justify-between items-center relative z-10">
+                <span class="text-[10px] text-orange-400 font-sans">${new Date(notice.date).toLocaleDateString()}</span>
+                ${isTeacher ? `
+                <div class="hidden group-hover:flex gap-1">
+                    <button onclick="editNotice(${index})" class="text-[10px] bg-white/50 px-1.5 py-0.5 rounded text-orange-600 hover:bg-white transition">수정</button>
+                    <button onclick="removeNotice(${index})" class="text-[10px] bg-white/50 px-1.5 py-0.5 rounded text-red-500 hover:bg-white transition">삭제</button>
+                </div>
+                ` : ''}
+            </div>
+        `;
+        list.appendChild(div);
+    });
+}
+
+function addNotice() {
+    if (!currentUser || currentUser.role !== 'teacher') return alert('선생님만 이용할 수 있는 기능입니다.');
+    const content = prompt('새로운 공지사항을 입력하세요:');
+    if (!content || !content.trim()) return;
+
+    const notice = {
+        id: Date.now(),
+        content: content.trim(),
+        date: new Date().toISOString()
+    };
+    notices.push(notice);
+    saveNotices();
+}
+
+function editNotice(index) {
+    if (!currentUser || currentUser.role !== 'teacher') return alert('선생님만 이용할 수 있는 기능입니다.');
+    const newVal = prompt('공지사항을 수정하세요:', notices[index].content);
+    if (newVal === null) return;
+    if (!newVal.trim()) return removeNotice(index);
+
+    notices[index].content = newVal.trim();
+    saveNotices();
+}
+
+function removeNotice(index) {
+    if (!currentUser || currentUser.role !== 'teacher') return alert('선생님만 이용할 수 있는 기능입니다.');
+    if (!confirm('이 공지사항을 삭제하시겠습니까?')) return;
+    notices.splice(index, 1);
+    saveNotices();
+}
+
 function updateQuestionSelect() {
     const select = document.querySelector('#question-form select');
     if (!select) return;
@@ -391,35 +472,65 @@ function loadUser() {
     }
 }
 
+function checkTeacherMode(val) {
+    const pwdArea = document.getElementById('teacher-password-area');
+    if (val.trim() === '선생님') {
+        pwdArea.classList.remove('hidden');
+    } else {
+        pwdArea.classList.add('hidden');
+    }
+}
+
 function handleLogin() {
     const nameInput = document.getElementById('login-name');
+    const pwdInput = document.getElementById('login-password');
     const name = nameInput.value.trim();
+
     if (!name) return alert('이름을 입력해주세요!');
 
-    // Random Animal Assignment
-    const randomAnimal = ANIMAL_PERSONAS[Math.floor(Math.random() * ANIMAL_PERSONAS.length)];
+    let role = 'student';
+    let animal = ANIMAL_PERSONAS[Math.floor(Math.random() * ANIMAL_PERSONAS.length)];
+
+    if (name === '선생님') {
+        if (pwdInput.value !== '2026') {
+            return alert('비밀번호가 틀렸습니다! 선생님이 아니신가요?');
+        }
+        role = 'teacher';
+        animal = { name: '관리자 올빼미', emoji: '🦉' };
+    }
 
     currentUser = {
         name: name,
         id: Date.now(),
-        animal: randomAnimal
+        animal: animal,
+        role: role
     };
     localStorage.setItem(KEY_CURRENT_USER, JSON.stringify(currentUser));
 
     updateUserUI();
+    renderNotices(); // Refresh to hide/show manage buttons
     closeModals();
 }
 
 function updateUserUI() {
     if (currentUser) {
+        const isTeacher = currentUser.role === 'teacher';
         userDisplay.innerHTML = `
             <div class="flex items-center gap-2 cursor-pointer hover:bg-gray-50 p-2 px-4 rounded-full transition border border-gray-100 shadow-sm bg-white">
-                <span class="text-xl">${currentUser.animal.emoji}</span>
-                <span class="font-bold text-gray-700">${currentUser.animal.name}</span>
+                <span class="text-xl">${isTeacher ? '👑' : currentUser.animal.emoji}</span>
+                <span class="font-bold ${isTeacher ? 'text-blue-600' : 'text-gray-700'}">
+                    ${isTeacher ? '선생님' : currentUser.animal.name}
+                </span>
                 <span class="text-xs text-gray-300 ml-1">로그아웃</span>
             </div>
         `;
         userDisplay.classList.remove('hidden');
+
+        // Hide/Show Notice Add Button (global)
+        const addNoticeBtn = document.querySelector('button[onclick="addNotice()"]');
+        if (addNoticeBtn) {
+            addNoticeBtn.style.display = isTeacher ? 'block' : 'none';
+        }
     }
 }
 

@@ -106,13 +106,16 @@
 
         <!-- 3. Notice Zone (Right) -->
         <aside class="md:col-span-3 hidden md:block space-y-4">
-            <!-- Teacher's Notice -->
-            <div class="bg-warm-yellow p-4 rounded-xl shadow-sm border border-orange-100 relative overflow-hidden">
-                <div class="absolute -right-4 -top-4 w-16 h-16 bg-orange-200 rounded-full opacity-50"></div>
-                <h2 class="text-lg mb-2 text-orange-800 relative z-10">📢 선생님 말씀</h2>
-                <p class="text-sm text-orange-900 relative z-10">
-                    오늘 수학 시간에 배운 내용은 꼭 복습하세요! 모르는 건 언제든 질문 환영 😊
-                </p>
+            <!-- Teacher's Notice Header -->
+            <div class="flex justify-between items-center mb-1">
+                <h2 class="text-sm font-bold text-gray-500 uppercase tracking-wider">📢 공지사항</h2>
+                <button onclick="addNotice()"
+                    class="text-mint-500 hover:bg-mint-50 p-1 px-2 rounded-lg text-xs transition font-bold">+
+                    추가</button>
+            </div>
+
+            <div id="notice-list" class="space-y-3">
+                <!-- Javascript will populate this -->
             </div>
 
             <!-- Hall of Fame -->
@@ -185,10 +188,20 @@
         <div class="bg-white rounded-2xl p-6 w-full max-w-sm mx-4 shadow-2xl text-center">
             <h2 class="text-xl font-bold mb-2">환영합니다! 👋</h2>
             <p class="text-gray-500 mb-4 text-sm">친구들과 함께 공부하는 지식 톡톡입니다.<br>이름을 입력하고 시작해보세요.</p>
-            <input type="text" id="login-name" placeholder="이름을 입력하세요 (예: 김철수)"
-                class="w-full border border-gray-300 rounded-lg p-3 mb-4 focus:ring-2 focus:ring-mint-500 outline-none">
+            <div class="space-y-3">
+                <input type="text" id="login-name" placeholder="이름을 입력하세요 (예: 김철수)"
+                    class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-mint-500 outline-none transition"
+                    oninput="checkTeacherMode(this.value)">
+
+                <div id="teacher-password-area" class="hidden animate-fadeIn">
+                    <p class="text-xs text-mint-600 mb-1 font-bold text-left ml-1">선생님 확인 비밀번호를 입력해주세요.</p>
+                    <input type="password" id="login-password" placeholder="비밀번호 입력"
+                        class="w-full border-2 border-mint-200 rounded-lg p-3 focus:ring-2 focus:ring-mint-500 outline-none transition bg-mint-50">
+                </div>
+            </div>
+
             <button onclick="handleLogin()"
-                class="w-full bg-mint-500 text-white py-3 rounded-lg hover:bg-teal-600 font-bold">입장하기</button>
+                class="w-full mt-4 bg-mint-500 text-white py-3 rounded-lg hover:bg-teal-600 font-bold transition shadow-md">입장하기</button>
         </div>
     </div>
 
