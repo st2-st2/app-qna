@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>지식 톡톡 - 우리 반 질문 커뮤니티</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Jua) -->
+    <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="style.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Jua', 'sans-serif'],
+                    },
+                    colors: {
+                        'mint-100': '#e0f2f1',
+                        'mint-500': '#009688',
+                        'soft-blue': '#e3f2fd',
+                        'warm-yellow': '#fff9c4',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+
+<body class="bg-gray-50 text-gray-800 font-sans min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-white shadow-sm p-4 sticky top-0 z-10">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <h1 class="text-2xl text-mint-500">🎓 지식 톡톡</h1>
+            <div class="flex gap-2">
+                <span id="user-display" class="hidden text-gray-600 self-center mr-2"></span>
+                <button onclick="openLoginModal()"
+                    class="bg-mint-500 text-white px-4 py-2 rounded-full hover:bg-teal-600 transition">로그인</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content (3-Column Layout) -->
+    <main class="flex-grow container mx-auto p-4 grid grid-cols-1 md:grid-cols-12 gap-6">
+
+        <!-- 1. Keyword Zone (Left) -->
+        <aside class="md:col-span-2 hidden md:block space-y-4">
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                <h2 class="text-lg mb-3 text-gray-700">🏷️ 키워드</h2>
+                <ul id="keyword-list" class="space-y-2">
+                    <!-- Javascript will populate this -->
+                    <li class="keyword-item active">#전체보기</li>
+                    <li class="keyword-item">#국어</li>
+                    <li class="keyword-item">#수학</li>
+                    <li class="keyword-item">#사회</li>
+                    <li class="keyword-item">#과학</li>
+                </ul>
+            </div>
+        </aside>
+
+        <!-- 2. Question Board Zone (Center) -->
+        <section class="md:col-span-7 space-y-4">
+            <!-- Write Input Area -->
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 cursor-pointer hover:bg-gray-50 transition"
+                onclick="openQuestionModal()">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-mint-100 flex items-center justify-center text-mint-500">✏️
+                    </div>
+                    <span class="text-gray-400">무엇이 궁금한가요? 질문을 남겨보세요!</span>
+                </div>
+            </div>
+
+            <!-- Filter (Mobile Only) -->
+            <div class="md:hidden overflow-x-auto whitespace-nowrap pb-2">
+                <span class="inline-block px-3 py-1 bg-mint-500 text-white rounded-full text-sm mr-2">#전체보기</span>
+                <span
+                    class="inline-block px-3 py-1 bg-white border border-gray-200 rounded-full text-sm mr-2">#국어</span>
+                <span
+                    class="inline-block px-3 py-1 bg-white border border-gray-200 rounded-full text-sm mr-2">#수학</span>
+            </div>
+
+            <!-- Question Feed -->
+            <div id="question-feed" class="space-y-4">
+                <!-- Example Card -->
+                <article
+                    class="bg-white p-5 rounded-xl shadow-sm hover:shadow-md transition border border-gray-100 cursor-pointer">
+                    <div class="flex justify-between items-start mb-2">
+                        <span
+                            class="inline-block bg-yellow-100 text-yellow-800 text-xs px-2 py-1 rounded-full">#수학</span>
+                        <span class="text-gray-400 text-sm">10분 전</span>
+                    </div>
+                    <h3 class="text-lg font-bold mb-1">분수 덧셈이 너무 어려워요 ㅠㅠ</h3>
+                    <p class="text-gray-600 text-sm line-clamp-2">분모가 다를 때 어떻게 더해야 하나요? 통분하는 방법을 까먹었어요...</p>
+                    <div class="mt-3 flex items-center justify-between text-sm text-gray-500">
+                        <span>익명(김철수)</span>
+                        <div class="flex items-center gap-1">
+                            <span>💬 댓글 2</span>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <!-- 3. Notice Zone (Right) -->
+        <aside class="md:col-span-3 hidden md:block space-y-4">
+            <!-- Teacher's Notice -->
+            <div class="bg-warm-yellow p-4 rounded-xl shadow-sm border border-orange-100 relative overflow-hidden">
+                <div class="absolute -right-4 -top-4 w-16 h-16 bg-orange-200 rounded-full opacity-50"></div>
+                <h2 class="text-lg mb-2 text-orange-800 relative z-10">📢 선생님 말씀</h2>
+                <p class="text-sm text-orange-900 relative z-10">
+                    오늘 수학 시간에 배운 내용은 꼭 복습하세요! 모르는 건 언제든 질문 환영 😊
+                </p>
+            </div>
+
+            <!-- Hall of Fame -->
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                <h2 class="text-lg mb-3 text-gray-700">🏆 명예의 전당 (이달의 답변왕)</h2>
+                <ul id="hall-of-fame-list" class="space-y-3">
+                    <!-- Javascript will populate this -->
+                    <li class="text-xs text-gray-400">아직 답변왕이 없어요.</li>
+                </ul>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Modals (Hidden by default) -->
+    <!-- 1. Question Write Modal -->
+    <div id="modal-write" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-lg mx-4 shadow-2xl transform transition-all">
+            <h2 class="text-xl font-bold mb-4">질문 작성하기</h2>
+            <form id="question-form" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">과목(키워드)</label>
+                    <select
+                        class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-mint-500 outline-none">
+                        <option>국어</option>
+                        <option>수학</option>
+                        <option>사회</option>
+                        <option>과학</option>
+                        <option>영어</option>
+                        <option>기타</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">질문 제목</label>
+                    <input type="text" placeholder="궁금한 내용을 한 줄로 요약해주세요"
+                        class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-mint-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">상세 내용</label>
+                    <textarea rows="4" placeholder="자세하게 설명해주면 친구들이 더 잘 답변해줄 수 있어요!"
+                        class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-mint-500 outline-none"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 mt-2">
+                    <button type="button" onclick="closeModals()"
+                        class="px-4 py-2 text-gray-500 hover:bg-gray-100 rounded-lg">취소</button>
+                    <button type="submit"
+                        class="px-4 py-2 bg-mint-500 text-white rounded-lg hover:bg-teal-600">등록하기</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. Login Modal -->
+    <div id="modal-login" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-sm mx-4 shadow-2xl text-center">
+            <h2 class="text-xl font-bold mb-2">환영합니다! 👋</h2>
+            <p class="text-gray-500 mb-4 text-sm">친구들과 함께 공부하는 지식 톡톡입니다.<br>이름을 입력하고 시작해보세요.</p>
+            <input type="text" id="login-name" placeholder="이름을 입력하세요 (예: 김철수)"
+                class="w-full border border-gray-300 rounded-lg p-3 mb-4 focus:ring-2 focus:ring-mint-500 outline-none">
+            <button onclick="handleLogin()"
+                class="w-full bg-mint-500 text-white py-3 rounded-lg hover:bg-teal-600 font-bold">입장하기</button>
+        </div>
+    </div>
+
+    <!-- 3. Question Detail Modal -->
+    <div id="modal-detail"
+        class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 overflow-y-auto">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-2xl mx-4 shadow-2xl my-10 relative">
+            <button onclick="closeModals()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600">✕</button>
+
+            <!-- Question Content -->
+            <div id="detail-content" class="mb-6 border-b border-gray-100 pb-6">
+                <!-- Javascript will populate this -->
+            </div>
+
+            <!-- Comments Section -->
+            <div class="bg-gray-50 rounded-xl p-4">
+                <h3 class="font-bold text-gray-700 mb-4">💬 댓글 토론</h3>
+
+                <!-- Comment List -->
+                <ul id="comment-list" class="space-y-4 mb-4 max-h-60 overflow-y-auto px-1">
+                    <!-- Comments go here -->
+                </ul>
+
+                <!-- Comment Form -->
+                <form id="comment-form" class="flex gap-2">
+                    <input type="text" placeholder="친구를 위해 따뜻한 답변을 남겨주세요..."
+                        class="flex-grow border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-mint-500 outline-none">
+                    <button type="submit"
+                        class="bg-mint-500 text-white px-4 py-2 rounded-lg hover:bg-teal-600 whitespace-nowrap">등록</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>

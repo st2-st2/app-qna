@@ -1,0 +1,48 @@
+/* Custom Styles */
+body {
+    background-color: #f9fafb;
+    /* Light Gray Background */
+}
+
+/* Scrollbar Customization */
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f1f1f1;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #ccc;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #aaa;
+}
+
+/* Keyword Item Active State */
+.keyword-item {
+    cursor: pointer;
+    padding: 0.5rem 0.75rem;
+    /* px-3 py-2 */
+    border-radius: 0.5rem;
+    /* rounded-lg */
+    color: #4b5563;
+    /* text-gray-600 */
+    transition: all 0.2s;
+}
+
+.keyword-item:hover {
+    background-color: #f9fafb;
+    /* hover:bg-gray-50 */
+}
+
+.keyword-item.active {
+    background-color: #e0f2f1;
+    /* mint-100 */
+    color: #009688;
+    /* mint-500 */
+    font-weight: bold;
+}
