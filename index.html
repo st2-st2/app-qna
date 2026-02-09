@@ -150,9 +150,25 @@
                         class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-mint-500 outline-none">
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">상세 내용</label>
-                    <textarea rows="4" placeholder="자세하게 설명해주면 친구들이 더 잘 답변해줄 수 있어요!"
-                        class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-mint-500 outline-none"></textarea>
+                    <label class="block text-sm font-bold text-gray-700 mb-2">질문 내용</label>
+                    <textarea rows="6"
+                        class="w-full p-4 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-mint-500 transition outline-none resize-none"
+                        placeholder="친구들이 알기 쉽게 자세히 설명해주세요."></textarea>
+                </div>
+
+                <!-- Image Upload Area -->
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-2">사진 첨부 (선택)</label>
+                    <div class="flex items-center gap-4">
+                        <label
+                            class="flex items-center justify-center w-24 h-24 border-2 border-dashed border-gray-200 rounded-2xl cursor-pointer hover:bg-mint-50 hover:border-mint-200 transition group">
+                            <input type="file" id="write-image-input" class="hidden" accept="image/*">
+                            <span class="text-3xl text-gray-300 group-hover:text-mint-400">+</span>
+                        </label>
+                        <div id="write-image-preview" class="hidden relative w-24 h-24">
+                            <!-- Preview will be injected here -->
+                        </div>
+                    </div>
                 </div>
                 <div class="flex justify-end gap-2 mt-2">
                     <button type="button" onclick="closeModals()"
@@ -197,11 +213,25 @@
                 </ul>
 
                 <!-- Comment Form -->
-                <form id="comment-form" class="flex gap-2">
-                    <input type="text" placeholder="친구를 위해 따뜻한 답변을 남겨주세요..."
-                        class="flex-grow border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-mint-500 outline-none">
-                    <button type="submit"
-                        class="bg-mint-500 text-white px-4 py-2 rounded-lg hover:bg-teal-600 whitespace-nowrap">등록</button>
+                <form id="comment-form" class="space-y-4">
+                    <div class="flex flex-col gap-3">
+                        <div class="flex gap-2">
+                            <input type="text"
+                                class="flex-grow p-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-mint-400 outline-none transition"
+                                placeholder="답변을 입력해주세요...">
+                            <label
+                                class="p-3 bg-gray-100 text-gray-500 rounded-xl cursor-pointer hover:bg-gray-200 transition"
+                                title="이미지 첨부">
+                                <input type="file" id="comment-image-input" class="hidden" accept="image/*">
+                                📷
+                            </label>
+                            <button type="submit"
+                                class="bg-mint-500 text-white px-6 py-3 rounded-xl font-bold hover:bg-mint-600 transition shadow-sm">등록</button>
+                        </div>
+                        <div id="comment-image-preview" class="hidden relative w-32 h-32">
+                            <!-- Preview will be injected here -->
+                        </div>
+                    </div>
                 </form>
             </div>
         </div>

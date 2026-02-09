@@ -4,45 +4,42 @@ body {
     /* Light Gray Background */
 }
 
-/* Scrollbar Customization */
+/* Custom Scrollbar */
 ::-webkit-scrollbar {
-    width: 8px;
+    width: 6px;
 }
 
 ::-webkit-scrollbar-track {
-    background: #f1f1f1;
+    background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-    background: #ccc;
-    border-radius: 4px;
+    background: #e2e8f0;
+    border-radius: 10px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-    background: #aaa;
+    background: #cbd5e1;
 }
 
-/* Keyword Item Active State */
-.keyword-item {
-    cursor: pointer;
-    padding: 0.5rem 0.75rem;
-    /* px-3 py-2 */
-    border-radius: 0.5rem;
-    /* rounded-lg */
-    color: #4b5563;
-    /* text-gray-600 */
-    transition: all 0.2s;
+/* Animations */
+@keyframes fadeInScale {
+    from {
+        opacity: 0;
+        transform: scale(0.95);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
 }
 
-.keyword-item:hover {
-    background-color: #f9fafb;
-    /* hover:bg-gray-50 */
+.modal-content {
+    animation: fadeInScale 0.3s ease-out;
 }
 
-.keyword-item.active {
-    background-color: #e0f2f1;
-    /* mint-100 */
-    color: #009688;
-    /* mint-500 */
-    font-weight: bold;
+/* Transition for reactions */
+button:active {
+    transform: scale(0.9);
 }

@@ -9,6 +9,16 @@ const KEY_QUESTIONS = 'qna_questions';
 const KEY_CURRENT_USER = 'qna_current_user';
 const KEY_KEYWORDS = 'qna_keywords';
 
+// Animal Personas List
+const ANIMAL_PERSONAS = [
+    { name: '용감한 사자', emoji: '🦁' }, { name: '지혜로운 올빼미', emoji: '🦉' },
+    { name: '빠른 치타', emoji: '🐆' }, { name: '귀여운 판다', emoji: '🐼' },
+    { name: '똑똑한 돌고래', emoji: '🐬' }, { name: '부지런한 꿀벌', emoji: '🐝' },
+    { name: '행복한 코끼리', emoji: '🐘' }, { name: '깜찍한 토끼', emoji: '🐰' },
+    { name: '듬직한 곰', emoji: '🐻' }, { name: '날렵한 여우', emoji: '🦊' },
+    { name: '노래하는 새', emoji: '🐦' }, { name: '느긋한 거북이', emoji: '🐢' }
+];
+
 // State
 let currentUser = null;
 let questions = [];
@@ -137,6 +147,55 @@ function handleDragEnd() {
     renderKeywordSidebar(); // Refresh to clean up styles
 }
 
+// Image Preview Logic
+document.addEventListener('DOMContentLoaded', () => {
+    // For Question Modal
+    const writeImgInput = document.getElementById('write-image-input');
+    const writeImgPreview = document.getElementById('write-image-preview');
+    if (writeImgInput) {
+        writeImgInput.addEventListener('change', function () {
+            handleImagePreview(this, writeImgPreview);
+        });
+    }
+
+    // For Comment In Detail
+    const commentImgInput = document.getElementById('comment-image-input');
+    const commentImgPreview = document.getElementById('comment-image-preview');
+    if (commentImgInput) {
+        commentImgInput.addEventListener('change', function () {
+            handleImagePreview(this, commentImgPreview);
+        });
+    }
+});
+
+function handleImagePreview(input, previewContainer) {
+    previewContainer.innerHTML = '';
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            const img = document.createElement('img');
+            img.src = e.target.result;
+            img.className = 'w-full h-full object-cover rounded-2xl border border-gray-100';
+
+            const removeBtn = document.createElement('button');
+            removeBtn.innerHTML = '✕';
+            removeBtn.className = 'absolute -top-2 -right-2 bg-red-500 text-white w-6 h-6 rounded-full text-xs flex items-center justify-center shadow-md';
+            removeBtn.onclick = (e) => {
+                e.preventDefault();
+                input.value = '';
+                previewContainer.classList.add('hidden');
+                previewContainer.innerHTML = '';
+            };
+
+            previewContainer.appendChild(img);
+            previewContainer.appendChild(removeBtn);
+            previewContainer.classList.remove('hidden');
+            previewContainer.classList.add('flex');
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+
 function addNewKeyword() {
     const val = prompt('새로운 주제(과목) 이름을 입력하세요:');
     if (!val) return;
@@ -206,7 +265,123 @@ function editKeyword(index) {
 
 
 
-// --- User Management ---
+// --- Core Data Logic ---
+function loadQuestions() {
+    const stored = localStorage.getItem(KEY_QUESTIONS);
+    if (stored) {
+        questions = JSON.parse(stored);
+        renderQuestions();
+    }
+}
+
+function saveQuestions() {
+    localStorage.setItem(KEY_QUESTIONS, JSON.stringify(questions));
+    renderQuestions();
+}
+
+// Question Submit Handler
+document.getElementById('question-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!currentUser) return alert('로그인이 필요합니다!');
+
+    const subject = this.querySelector('select').value;
+    const title = this.querySelector('input').value.trim();
+    const content = this.querySelector('textarea').value.trim();
+
+    if (!title || !content) return alert('제목과 내용을 모두 입력해주세요!');
+
+    const imageInput = document.getElementById('write-image-input');
+    const file = imageInput.files[0];
+
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            submitQuestion(subject, title, content, e.target.result);
+        };
+        reader.readAsDataURL(file);
+    } else {
+        submitQuestion(subject, title, content, null);
+    }
+});
+
+function submitQuestion(subject, title, content, imageData) {
+    const newQuestion = {
+        id: Date.now(),
+        subject: subject,
+        title: title,
+        content: content,
+        image: imageData, // New: Base64 image data
+        user: currentUser.name,
+        userAnimal: currentUser.animal,
+        timestamp: new Date().toISOString(),
+        comments: [],
+        reactions: { like: 0, curious: 0, thinking: 0 },
+        reactionUsers: { like: [], curious: [], thinking: [] }
+    };
+
+    questions.unshift(newQuestion);
+    saveQuestions();
+
+    // Reset image preview
+    document.getElementById('write-image-input').value = '';
+    document.getElementById('write-image-preview').classList.add('hidden');
+    document.getElementById('write-image-preview').innerHTML = '';
+
+    closeModals();
+}
+
+// Reaction Logic
+function toggleReaction(qId, type) {
+    if (!currentUser) return alert('로그인이 필요합니다!');
+
+    const qIndex = questions.findIndex(q => q.id === qId);
+    if (qIndex === -1) return;
+
+    const q = questions[qIndex];
+    if (!q.reactionUsers) {
+        q.reactionUsers = { like: [], curious: [], thinking: [] };
+        q.reactions = { like: 0, curious: 0, thinking: 0 };
+    }
+
+    const userKey = currentUser.name + currentUser.id;
+    const userIndex = q.reactionUsers[type].indexOf(userKey);
+
+    if (userIndex === -1) {
+        q.reactionUsers[type].push(userKey);
+        q.reactions[type]++;
+    } else {
+        q.reactionUsers[type].splice(userIndex, 1);
+        q.reactions[type]--;
+    }
+
+    saveQuestions();
+
+    // Update modal if open
+    if (currentQuestionId === qId) {
+        renderDetail(q);
+    }
+}
+
+// Resolution Logic
+function toggleResolved(qId) {
+    if (!currentUser) return alert('로그인이 필요합니다!');
+
+    const qIndex = questions.findIndex(q => q.id === qId);
+    if (qIndex === -1) return;
+
+    const q = questions[qIndex];
+    if (q.user !== currentUser.name) {
+        return alert('질문을 작성한 사람만 "궁금증이 풀렸어요"를 표시할 수 있습니다.');
+    }
+
+    q.isResolved = !q.isResolved;
+    saveQuestions();
+
+    if (currentQuestionId === qId) {
+        renderDetail(q);
+    }
+}
+
 // --- User Management ---
 function loadUser() {
     const storedUser = localStorage.getItem(KEY_CURRENT_USER);
@@ -221,7 +396,14 @@ function handleLogin() {
     const name = nameInput.value.trim();
     if (!name) return alert('이름을 입력해주세요!');
 
-    currentUser = { name: name, id: Date.now() };
+    // Random Animal Assignment
+    const randomAnimal = ANIMAL_PERSONAS[Math.floor(Math.random() * ANIMAL_PERSONAS.length)];
+
+    currentUser = {
+        name: name,
+        id: Date.now(),
+        animal: randomAnimal
+    };
     localStorage.setItem(KEY_CURRENT_USER, JSON.stringify(currentUser));
 
     updateUserUI();
@@ -230,7 +412,13 @@ function handleLogin() {
 
 function updateUserUI() {
     if (currentUser) {
-        userDisplay.textContent = `반가워요, ${currentUser.name}님!`;
+        userDisplay.innerHTML = `
+            <div class="flex items-center gap-2 cursor-pointer hover:bg-gray-50 p-2 px-4 rounded-full transition border border-gray-100 shadow-sm bg-white">
+                <span class="text-xl">${currentUser.animal.emoji}</span>
+                <span class="font-bold text-gray-700">${currentUser.animal.name}</span>
+                <span class="text-xs text-gray-300 ml-1">로그아웃</span>
+            </div>
+        `;
         userDisplay.classList.remove('hidden');
     }
 }
@@ -287,16 +475,50 @@ function closeModals() {
 // --- Detail & Comment Logic ---
 function renderDetail(q) {
     const contentDiv = document.getElementById('detail-content');
+    const animal = q.userAnimal || { name: '비밀 친구', emoji: '❓' };
+    const reactions = q.reactions || { like: 0, curious: 0, thinking: 0 };
+    const userKey = currentUser ? currentUser.name + currentUser.id : '';
+
     contentDiv.innerHTML = `
-        <div class="flex justify-between items-start mb-3">
-            <span class="inline-block bg-mint-100 text-mint-500 text-xs px-2 py-1 rounded-full font-bold">#${q.subject}</span>
-            <span class="text-gray-400 text-sm">${getRelativeTime(q.timestamp)}</span>
+        <div class="flex justify-between items-start mb-6">
+            <div class="flex items-center gap-3">
+                <div class="w-14 h-14 rounded-full bg-gray-50 flex items-center justify-center text-3xl shadow-inner border border-gray-100">
+                    ${animal.emoji}
+                </div>
+                <div>
+                    <div class="text-lg font-bold text-gray-800">${animal.name}</div>
+                    <div class="text-sm text-gray-400">${getRelativeTime(q.timestamp)}</div>
+                </div>
+            </div>
+            <span class="bg-mint-100 text-mint-600 px-3 py-1 rounded-full font-bold text-sm">#${q.subject}</span>
         </div>
-        <h2 class="text-2xl font-bold mb-2 text-gray-800">${escapeHtml(q.title)}</h2>
-        <div class="flex items-center gap-2 mb-4 text-sm text-gray-500">
-            <span>👤 ${q.user}</span>
+        
+        <h2 class="text-2xl font-bold mb-4 text-gray-900">${escapeHtml(q.title)}</h2>
+        ${q.image ? `<div class="mb-6 rounded-2xl overflow-hidden border border-gray-100 shadow-sm"><img src="${q.image}" class="w-full h-auto"></div>` : ''}
+        <p class="text-gray-700 text-lg whitespace-pre-wrap leading-relaxed mb-6">${escapeHtml(q.content)}</p>
+        
+        ${currentUser && currentUser.name === q.user ? `
+        <div class="mb-6">
+            <button onclick="toggleResolved(${q.id})" class="w-full py-3 rounded-2xl font-bold transition flex items-center justify-center gap-2 ${q.isResolved ? 'bg-green-500 text-white hover:bg-green-600' : 'bg-gray-100 text-gray-600 hover:bg-mint-50 hover:text-mint-600'}">
+                ${q.isResolved ? '✅ 궁금증이 해결되었어요!' : '💡 궁금증이 풀렸나요?'}
+            </button>
         </div>
-        <p class="text-gray-700 whitespace-pre-wrap leading-relaxed">${escapeHtml(q.content)}</p>
+        ` : ''}
+
+        <div class="flex items-center gap-6 p-4 bg-gray-50 rounded-2xl justify-center mb-6">
+            <button onclick="toggleReaction(${q.id}, 'like')" class="flex flex-col items-center gap-1 group hover:scale-110 transition">
+                <span class="text-3xl">${reactions.like > 0 ? '❤️' : '🤍'}</span>
+                <span class="text-xs font-bold ${q.reactionUsers && q.reactionUsers.like.includes(userKey) ? 'text-red-500' : 'text-gray-500'}">나도 좋아 ${reactions.like}</span>
+            </button>
+            <button onclick="toggleReaction(${q.id}, 'curious')" class="flex flex-col items-center gap-1 group hover:scale-110 transition">
+                <span class="text-3xl">👀</span>
+                <span class="text-xs font-bold ${q.reactionUsers && q.reactionUsers.curious.includes(userKey) ? 'text-blue-500' : 'text-gray-500'}">나도 궁금 ${reactions.curious}</span>
+            </button>
+            <button onclick="toggleReaction(${q.id}, 'thinking')" class="flex flex-col items-center gap-1 group hover:scale-110 transition">
+                <span class="text-3xl">🤔</span>
+                <span class="text-xs font-bold ${q.reactionUsers && q.reactionUsers.thinking.includes(userKey) ? 'text-yellow-500' : 'text-gray-500'}">생각 중 ${reactions.thinking}</span>
+            </button>
+        </div>
     `;
 
     renderComments(q.comments);
@@ -307,23 +529,25 @@ function renderComments(comments) {
     list.innerHTML = '';
 
     if (comments.length === 0) {
-        list.innerHTML = '<li class="text-center text-gray-400 text-sm py-4">아직 댓글이 없어요. 첫 번째 답변을 달아주세요!</li>';
+        list.innerHTML = '<li class="text-center text-gray-400 text-sm py-10 bg-white rounded-xl border border-dashed border-gray-200">아직 친구들의 답변이 없네요. 멋진 생각을 남겨볼까요?</li>';
         return;
     }
 
     comments.forEach(c => {
+        const animal = c.userAnimal || { name: '비밀 친구', emoji: '❓' };
         const li = document.createElement('li');
-        li.className = 'flex gap-3';
+        li.className = 'flex gap-3 mb-4';
         li.innerHTML = `
-            <div class="w-8 h-8 rounded-full bg-yellow-100 flex items-center justify-center text-yellow-600 text-xs font-bold flex-shrink-0">
-                ${c.user[0]}
+            <div class="w-10 h-10 rounded-full bg-white shadow-sm border border-gray-100 flex items-center justify-center text-xl flex-shrink-0">
+                ${animal.emoji}
             </div>
-            <div class="bg-white p-3 rounded-tr-xl rounded-br-xl rounded-bl-xl shadow-sm border border-gray-100 flex-grow">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex-grow relative">
                 <div class="flex justify-between items-center mb-1">
-                    <span class="font-bold text-sm text-gray-700">${c.user}</span>
-                    <span class="text-xs text-gray-400">${getRelativeTime(c.timestamp)}</span>
+                    <span class="font-bold text-sm text-gray-800">${animal.name}</span>
+                    <span class="text-[10px] text-gray-400 font-sans">${getRelativeTime(c.timestamp)}</span>
                 </div>
-                <p class="text-gray-600 text-sm">${escapeHtml(c.content)}</p>
+                ${c.image ? `<div class="mb-2 rounded-xl overflow-hidden border border-gray-50"><img src="${c.image}" class="w-full h-auto"></div>` : ''}
+                <p class="text-gray-600 text-sm leading-relaxed">${escapeHtml(c.content)}</p>
             </div>
         `;
         list.appendChild(li);
@@ -343,20 +567,44 @@ document.getElementById('comment-form').addEventListener('submit', function (e) 
     const qIndex = questions.findIndex(q => q.id === currentQuestionId);
     if (qIndex === -1) return;
 
+    const imageInput = document.getElementById('comment-image-input');
+    const file = imageInput.files[0];
+
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            submitComment(qIndex, content, e.target.result);
+        };
+        reader.readAsDataURL(file);
+    } else {
+        submitComment(qIndex, content, null);
+    }
+});
+
+function submitComment(qIndex, content, imageData) {
     const newComment = {
         id: Date.now(),
         user: currentUser.name,
+        userAnimal: currentUser.animal,
         content: content,
+        image: imageData, // New: Base64 image data
         timestamp: new Date().toISOString()
     };
 
     questions[qIndex].comments.push(newComment);
     saveQuestions();
 
-    // Rerender detail view and clear input
-    renderDetail(questions[qIndex]);
-    input.value = '';
-});
+    // Reset image preview
+    document.getElementById('comment-image-input').value = '';
+    document.getElementById('comment-image-preview').classList.add('hidden');
+    document.getElementById('comment-image-preview').innerHTML = '';
+
+    const input = document.querySelector('#comment-form input');
+    if (input) input.value = '';
+
+    closeModals();
+}
+
 
 // Update renderQuestions to include onclick
 function renderQuestions() {
@@ -377,20 +625,50 @@ function renderQuestions() {
     }
 
     filteredQuestions.forEach(q => {
+        const animal = q.userAnimal || { name: '비밀 친구', emoji: '❓' };
+        const reactions = q.reactions || { like: 0, curious: 0, thinking: 0 };
+
         const el = document.createElement('article');
-        el.className = 'bg-white p-5 rounded-xl shadow-sm hover:shadow-md transition border border-gray-100 cursor-pointer';
-        el.onclick = () => openDetailModal(q.id); // Add click handler
+        el.className = 'bg-white rounded-2xl shadow-sm hover:shadow-md transition border border-gray-100 cursor-pointer overflow-hidden';
+        el.onclick = () => openDetailModal(q.id);
+
         el.innerHTML = `
-            <div class="flex justify-between items-start mb-2">
-                <span class="inline-block bg-mint-100 text-mint-500 text-xs px-2 py-1 rounded-full font-bold">#${q.subject}</span>
-                <span class="text-gray-400 text-sm">${getRelativeTime(q.timestamp)}</span>
-            </div>
-            <h3 class="text-lg font-bold mb-1">${escapeHtml(q.title)}</h3>
-            <p class="text-gray-600 text-sm line-clamp-2 mb-3">${escapeHtml(q.content)}</p>
-            <div class="flex items-center justify-between text-sm text-gray-500 border-t border-gray-100 pt-3">
-                <span class="flex items-center gap-1">👤 ${q.user}</span>
-                <div class="flex items-center gap-1">
-                    <span>💬 댓글 ${q.comments.length}</span>
+            <div class="p-5">
+                <div class="flex justify-between items-center mb-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 rounded-full bg-gray-50 flex items-center justify-center text-2xl shadow-inner border border-gray-100">
+                            ${animal.emoji}
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <div class="font-bold text-gray-800">${animal.name}</div>
+                                ${q.isResolved ? '<span class="bg-green-100 text-green-600 text-[10px] px-2 py-0.5 rounded-full font-bold">✓ 해결됨</span>' : ''}
+                            </div>
+                            <div class="text-xs text-gray-400 font-sans">${getRelativeTime(q.timestamp)}</div>
+                        </div>
+                    </div>
+                    <span class="inline-block bg-mint-100 text-mint-600 text-xs px-3 py-1 rounded-full font-bold">#${q.subject}</span>
+                </div>
+                
+                <h3 class="text-xl font-bold mb-2 text-gray-900 leading-tight">${escapeHtml(q.title)}</h3>
+                <p class="text-gray-600 text-sm line-clamp-3 mb-4 leading-relaxed">${escapeHtml(q.content)}</p>
+                
+                <div class="flex items-center gap-4 text-xs text-gray-400 border-t border-gray-50 pt-4">
+                    <div class="flex items-center gap-1 group" onclick="event.stopPropagation(); toggleReaction(${q.id}, 'like')">
+                        <span class="text-lg group-hover:scale-125 transition">❤️</span>
+                        <span class="${q.reactionUsers && q.reactionUsers.like.includes(currentUser ? currentUser.name + currentUser.id : '') ? 'text-red-500 font-bold' : ''}">${reactions.like}</span>
+                    </div>
+                    <div class="flex items-center gap-1 group" onclick="event.stopPropagation(); toggleReaction(${q.id}, 'curious')">
+                        <span class="text-lg group-hover:scale-125 transition">👀</span>
+                        <span class="${q.reactionUsers && q.reactionUsers.curious.includes(currentUser ? currentUser.name + currentUser.id : '') ? 'text-blue-500 font-bold' : ''}">${reactions.curious}</span>
+                    </div>
+                    <div class="flex items-center gap-1 group" onclick="event.stopPropagation(); toggleReaction(${q.id}, 'thinking')">
+                        <span class="text-lg group-hover:scale-125 transition">🤔</span>
+                        <span class="${q.reactionUsers && q.reactionUsers.thinking.includes(currentUser ? currentUser.name + currentUser.id : '') ? 'text-yellow-500 font-bold' : ''}">${reactions.thinking}</span>
+                    </div>
+                    <div class="ml-auto flex items-center gap-1">
+                        <span>💬 댓글 ${q.comments.length}</span>
+                    </div>
                 </div>
             </div>
         `;
